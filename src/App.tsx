@@ -14,6 +14,7 @@ export default function App() {
   const [showProduct,setShowProduct]=useState(false)
   const [editingId,setEditingId]=useState<string|null>(null)
   const [showUnit,setShowUnit]=useState(false)
+  const [activeModule,setActiveModule]=useState<string|null>(null)
   const [search,setSearch]=useState('')
   const [form,setForm]=useState({name:'',sku:'',category:'',unit:'pcs',purchase:'0',selling:'0',stock:'0',minimum:'0'})
   const [unitForm,setUnitForm]=useState({name:'',symbol:''})
@@ -30,12 +31,13 @@ export default function App() {
     <section className="summary-grid"><article className="summary-card dark"><span>Products in inventory</span><strong>{ready?summary.products:'—'}</strong><small>Active product records</small></article><article className="summary-card"><span>Low stock items</span><strong>{ready?summary.lowStock:'—'}</strong><small>At or below minimum level</small></article></section>
     {error&&<div className="notice">{error}</div>}
     <div className="section-heading"><div><p className="eyebrow">QUICK ACCESS</p><h2>Manage your business</h2></div></div>
-    <section className="module-grid">{modules.map(({title,detail,icon:Icon})=><button className="module-card" key={title} type="button" onClick={()=>title==='Inventory'&&document.getElementById('inventory')?.scrollIntoView({behavior:'smooth'})}><span className="module-icon"><Icon size={21}/></span><strong>{title}</strong><small>{detail}</small></button>)}</section>
+    <section className="module-grid">{modules.map(({title,detail,icon:Icon})=><button className="module-card" key={title} type="button" onClick={()=>title==='Inventory'?document.getElementById('inventory')?.scrollIntoView({behavior:'smooth'}):setActiveModule(title)}><span className="module-icon"><Icon size={21}/></span><strong>{title}</strong><small>{detail}</small></button>)}</section>
     <section className="inventory" id="inventory"><div className="inventory-head"><div><p className="eyebrow">PRODUCT CATALOGUE</p><h2>Inventory</h2></div><button className="primary-btn" onClick={()=>{setEditingId(null);setForm({name:'',sku:'',category:'Packaging',unit:units[0]?.symbol??'pcs',purchase:'0',selling:'0',stock:'0',minimum:'0'});setShowProduct(true)}}><Plus size={16}/> Add product</button></div>
       <label className="search"><Search size={17}/><input placeholder="Search product or SKU" value={search} onChange={e=>setSearch(e.target.value)}/></label>
       {!ready?<p className="empty">Opening local database…</p>:!filtered.length?<p className="empty">No products yet. Add your first product to begin.</p>:<div className="product-list">{filtered.map(p=><article className="product-row" key={p.id} onClick={()=>openEdit(p)} role="button" tabIndex={0}><div className="product-symbol"><Boxes size={19}/></div><div className="product-info"><strong>{p.name}</strong><small>{p.sku||p.category_name||'No SKU'} · ₹{(p.selling_price_paise/100).toFixed(2)}</small></div><div className="stock-count"><strong>{p.current_stock}</strong><small>{p.unit}</small></div></article>)}</div>}
     </section>
     <footer>STR ENTERPRISES <span>•</span> Your records stay on this device <button className="text-btn" onClick={()=>void refresh()}><RefreshCw size={13}/> Refresh</button></footer>
+    {activeModule&&<div className="modal-backdrop"><section className="modal small-modal"><div className="modal-head"><div><p className="eyebrow">STR ENTERPRISES</p><h2>{activeModule}</h2></div><button className="icon-btn" onClick={()=>setActiveModule(null)}><X/></button></div><p className="module-placeholder-copy">This section is not available yet. The dashboard shortcut is now active, but this workflow still needs to be built before it can save or manage records.</p><button className="primary-btn full" onClick={()=>setActiveModule(null)}>Got it</button></section></div>}
     {showProduct&&<div className="modal-backdrop"><section className="modal"><div className="modal-head"><div><p className="eyebrow">PRODUCT CATALOGUE</p><h2>{editingId?'Edit product':'Add product'}</h2></div><button className="icon-btn" onClick={()=>setShowProduct(false)}><X/></button></div>
       <label>Product name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Enter product name"/></label>
       <label>SKU / Product code<input value={form.sku} onChange={e=>setForm({...form,sku:e.target.value})} placeholder="Optional"/></label>
