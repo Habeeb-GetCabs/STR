@@ -39,6 +39,35 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Apply STR launcher icon
+        run: |
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-anydpi
+          cat > android/app/src/main/res/drawable/str_launcher_foreground.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#FFFFFF" android:pathData="M14,28 L50,28 Q62,28 62,40 Q62,52 50,52 L30,52 L26,66 L54,66 L50,80 L8,80 L17,48 L45,48 Q48,48 48,44 Q48,40 44,40 L18,40 Z"/>
+            <path android:fillColor="#FFFFFF" android:pathData="M56,28 L98,28 L94,42 L80,42 L69,80 L53,80 L64,42 L52,42 Z"/>
+            <path android:fillColor="#F5B52E" android:pathData="M83,18 Q103,29 101,50 Q99,72 78,84 L73,70 Q87,61 88,49 Q89,37 78,29 Z"/>
+          </vector>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi/ic_launcher.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#071B34" android:pathData="M0,0h108v108h-108z"/>
+            <path android:fillColor="#FFFFFF" android:pathData="M14,28 L50,28 Q62,28 62,40 Q62,52 50,52 L30,52 L26,66 L54,66 L50,80 L8,80 L17,48 L45,48 Q48,48 48,44 Q48,40 44,40 L18,40 Z"/>
+            <path android:fillColor="#FFFFFF" android:pathData="M56,28 L98,28 L94,42 L80,42 L69,80 L53,80 L64,42 L52,42 Z"/>
+            <path android:fillColor="#F5B52E" android:pathData="M83,18 Q103,29 101,50 Q99,72 78,84 L73,70 Q87,61 88,49 Q89,37 78,29 Z"/>
+          </vector>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/str_launcher_background"/>
+            <foreground android:drawable="@drawable/str_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          mkdir -p android/app/src/main/res/values
+          cat > android/app/src/main/res/values/str_launcher_colors.xml <<'EOF'
+          <resources><color name="str_launcher_background">#071B34</color></resources>
+          EOF
+
       - name: Build debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
