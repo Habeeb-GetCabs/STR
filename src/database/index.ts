@@ -3,6 +3,7 @@ import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@cap
 import schema from './migrations/001_initial_schema.sql?raw'
 import units from './migrations/002_custom_units.sql?raw'
 import catalogue from './migrations/003_str_enterprises_catalogue.sql?raw'
+import indicativePrices from './migrations/004_indicative_market_prices.sql?raw'
 
 const connection = new SQLiteConnection(CapacitorSQLite)
 let database: SQLiteDBConnection | null = null
@@ -15,6 +16,7 @@ export async function getDatabase() {
   await database.execute(schema)
   await database.execute(units)
   await database.execute(catalogue)
+  await database.execute(indicativePrices)
   return database
 }
 
