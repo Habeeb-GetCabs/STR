@@ -67,8 +67,8 @@ export async function updateProduct(id: string, input: {name:string;sku:string;c
     categoryId = found.values?.[0]?.id ?? crypto.randomUUID()
     if (!found.values?.[0]) await db.run('INSERT INTO categories(id,name) VALUES(?,?)',[categoryId,input.category.trim()])
   }
-  await db.run('UPDATE products SET name=?,sku=?,category_id=?,unit=?,purchase_price_paise=?,selling_price_paise=?,current_stock=?,minimum_stock=?,updated_at=CURRENT_TIMESTAMP WHERE id=?',
-    [input.name.trim(),input.sku.trim()||null,categoryId,input.unit,Math.round(input.purchase*100),Math.round(input.selling*100),input.stock,input.minimum,id])
+  await db.run('UPDATE products SET name=?,sku=?,category_id=?,unit=?,purchase_price_paise=?,selling_price_paise=?,minimum_stock=?,updated_at=CURRENT_TIMESTAMP WHERE id=?',
+    [input.name.trim(),input.sku.trim()||null,categoryId,input.unit,Math.round(input.purchase*100),Math.round(input.selling*100),input.minimum,id])
 }
 
 export async function inventorySummary() {
