@@ -15,7 +15,7 @@ export async function getDatabase() {
   // This prevents "Connection ... already exists" after app reloads/resume.
   const consistency = await connection.checkConnectionsConsistency()
   const existing = await connection.isConnection('str_business_manager', false)
-  if (consistency.result && existing.result) {
+  if (existing.result) {
     database = await connection.retrieveConnection('str_business_manager', false)
   } else {
     database = await connection.createConnection('str_business_manager', false, 'no-encryption', 1, false)
