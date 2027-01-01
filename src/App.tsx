@@ -1,58 +1,47 @@
-import { Boxes, FileText, PackagePlus, ReceiptText, TrendingUp, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Boxes, FileText, PackagePlus, ReceiptText, TrendingUp, Users, Plus, X, Search, Ruler, RefreshCw } from 'lucide-react'
+import { addProduct, addUnit, inventorySummary, listProducts, listUnits } from './database'
 
-const modules = [
-  { title: 'New bill', detail: 'Create an invoice and deduct stock', icon: ReceiptText },
-  { title: 'Quotation', detail: 'Prepare and share a price quote', icon: FileText },
-  { title: 'Stock in', detail: 'Record goods received from suppliers', icon: PackagePlus },
-  { title: 'Inventory', detail: 'Products, quantities and stock history', icon: Boxes },
-  { title: 'Customers', detail: 'Customer details and balances', icon: Users },
-  { title: 'Reports', detail: 'Sales, purchases and stock summary', icon: TrendingUp },
-]
+type Product = {id:string;name:string;sku:string|null;unit:string;current_stock:number;minimum_stock:number;purchase_price_paise:number;selling_price_paise:number;category_name:string|null}
+type Unit = {id:string;name:string;symbol:string}
 
 export default function App() {
-  return (
-    <main className="shell">
-      <header className="topbar">
-        <div className="brand-mark">S</div>
-        <div>
-          <p className="eyebrow">BUSINESS WORKSPACE</p>
-          <h1>STR Manager</h1>
-        </div>
-        <span className="offline"><i /> Offline ready</span>
-      </header>
-
-      <section className="welcome">
-        <p className="eyebrow">YOUR BUSINESS, IN CONTROL</p>
-        <h2>Good day.</h2>
-        <p>Billing, quotations and inventory — all in one place.</p>
-      </section>
-
-      <section className="summary-grid" aria-label="Business overview">
-        <article className="summary-card dark">
-          <span>Today's sales</span>
-          <strong>₹0.00</strong>
-          <small>Sales summary will appear here</small>
-        </article>
-        <article className="summary-card">
-          <span>Low stock items</span>
-          <strong>0</strong>
-          <small>Products needing attention</small>
-        </article>
-      </section>
-
-      <div className="section-heading">
-        <div><p className="eyebrow">QUICK ACCESS</p><h2>Manage your business</h2></div>
-      </div>
-      <section className="module-grid">
-        {modules.map(({ title, detail, icon: Icon }) => (
-          <button className="module-card" key={title} type="button">
-            <span className="module-icon"><Icon size={21} strokeWidth={1.8} /></span>
-            <strong>{title}</strong>
-            <small>{detail}</small>
-          </button>
-        ))}
-      </section>
-      <footer>STR Business Manager <span>•</span> Your records stay on this device</footer>
-    </main>
-  )
+  const [products,setProducts]=useState<Product[]>([])
+  const [units,setUnits]=useState<Unit[]>([])
+  const [summary,setSummary]=useState({products:0,stockValue:0,lowStock:0})
+  const [ready,setReady]=useState(false)
+  const [error,setError]=useState('')
+  const [showProduct,setShowProduct]=useState(false)
+  const [showUnit,setShowUnit]=useState(false)
+  const [search,setSearch]=useState('')
+  const [form,setForm]=useState({name:'',sku:'',category:'',unit:'pcs',purchase:'0',selling:'0',stock:'0',minimum:'0'})
+  const [unitForm,setUnitForm]=useState({name:'',symbol:''})
+  const refresh=async()=>{try{const [p,u,s]=await Promise.all([listProducts(),listUnits(),inventorySummary()]);setProducts(p as Product[]);setUnits(u as Unit[]);setSummary(s);setError('');setReady(true)}catch(e){setError(e instanceof Error?e.message:'Database could not be opened');setReady(true)}}
+  useEffect(()=>{void refresh()},[])
+  const saveProduct=async()=>{if(!form.name.trim())return;try{await addProduct({name:form.name,sku:form.sku,category:form.category,unit:form.unit,purchase:Number(form.purchase)||0,selling:Number(form.selling)||0,stock:Number(form.stock)||0,minimum:Number(form.minimum)||0});setShowProduct(false);setForm({name:'',sku:'',category:'',unit:units[0]?.symbol??'pcs',purchase:'0',selling:'0',stock:'0',minimum:'0'});await refresh()}catch(e){setError(e instanceof Error?e.message:'Unable to save product')}}
+  const saveUnit=async()=>{if(!unitForm.name.trim()||!unitForm.symbol.trim())return;try{await addUnit(unitForm.name,unitForm.symbol);setShowUnit(false);setUnitForm({name:'',symbol:''});await refresh()}catch(e){setError(e instanceof Error?e.message:'Unable to save unit')}}
+  const filtered=products.filter(p=>p.name.toLowerCase().includes(search.toLowerCase())||(p.sku??'').toLowerCase().includes(search.toLowerCase()))
+  const modules=[{title:'New bill',detail:'Create invoice and deduct stock',icon:ReceiptText},{title:'Quotation',detail:'Prepare and share a price quote',icon:FileText},{title:'Stock in',detail:'Record goods received',icon:PackagePlus},{title:'Inventory',detail:'Products and stock history',icon:Boxes},{title:'Customers',detail:'Customer details and balances',icon:Users},{title:'Reports',detail:'Sales, purchases and stock',icon:TrendingUp}]
+  return <main className="shell">
+    <header className="topbar"><div className="brand-mark">S</div><div><p className="eyebrow">BUSINESS WORKSPACE</p><h1>STR Manager</h1></div><span className="offline"><i/> Offline-first</span></header>
+    <section className="welcome"><p className="eyebrow">YOUR BUSINESS, IN CONTROL</p><h2>Good day.</h2><p>Billing, quotations and inventory — all in one place.</p></section>
+    <section className="summary-grid"><article className="summary-card dark"><span>Products in inventory</span><strong>{ready?summary.products:'—'}</strong><small>Active product records</small></article><article className="summary-card"><span>Low stock items</span><strong>{ready?summary.lowStock:'—'}</strong><small>At or below minimum level</small></article></section>
+    {error&&<div className="notice">{error}</div>}
+    <div className="section-heading"><div><p className="eyebrow">QUICK ACCESS</p><h2>Manage your business</h2></div></div>
+    <section className="module-grid">{modules.map(({title,detail,icon:Icon})=><button className="module-card" key={title} type="button" onClick={()=>title==='Inventory'&&document.getElementById('inventory')?.scrollIntoView({behavior:'smooth'})}><span className="module-icon"><Icon size={21}/></span><strong>{title}</strong><small>{detail}</small></button>)}</section>
+    <section className="inventory" id="inventory"><div className="inventory-head"><div><p className="eyebrow">PRODUCT CATALOGUE</p><h2>Inventory</h2></div><button className="primary-btn" onClick={()=>setShowProduct(true)}><Plus size={16}/> Add product</button></div>
+      <label className="search"><Search size={17}/><input placeholder="Search product or SKU" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+      {!ready?<p className="empty">Opening local database…</p>:!filtered.length?<p className="empty">No products yet. Add your first product to begin.</p>:<div className="product-list">{filtered.map(p=><article className="product-row" key={p.id}><div className="product-symbol"><Boxes size={19}/></div><div className="product-info"><strong>{p.name}</strong><small>{p.sku||p.category_name||'No SKU'} · ₹{(p.selling_price_paise/100).toFixed(2)}</small></div><div className="stock-count"><strong>{p.current_stock}</strong><small>{p.unit}</small></div></article>)}</div>}
+    </section>
+    <footer>STR Business Manager <span>•</span> Your records stay on this device <button className="text-btn" onClick={()=>void refresh()}><RefreshCw size={13}/> Refresh</button></footer>
+    {showProduct&&<div className="modal-backdrop"><section className="modal"><div className="modal-head"><div><p className="eyebrow">PRODUCT CATALOGUE</p><h2>Add product</h2></div><button className="icon-btn" onClick={()=>setShowProduct(false)}><X/></button></div>
+      <label>Product name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Enter product name"/></label>
+      <label>SKU / Product code<input value={form.sku} onChange={e=>setForm({...form,sku:e.target.value})} placeholder="Optional"/></label>
+      <label>Category<input value={form.category} onChange={e=>setForm({...form,category:e.target.value})} placeholder="e.g. Packaging"/></label>
+      <label>Unit<div className="unit-select"><select value={form.unit} onChange={e=>setForm({...form,unit:e.target.value})}>{units.map(u=><option key={u.id} value={u.symbol}>{u.name} ({u.symbol})</option>)}</select><button className="secondary-btn" onClick={()=>setShowUnit(true)}><Ruler size={15}/> Add unit</button></div></label>
+      <div className="form-grid"><label>Purchase price (₹)<input type="number" min="0" value={form.purchase} onChange={e=>setForm({...form,purchase:e.target.value})}/></label><label>Selling price (₹)<input type="number" min="0" value={form.selling} onChange={e=>setForm({...form,selling:e.target.value})}/></label><label>Opening stock<input type="number" min="0" step="any" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/></label><label>Low-stock alert at<input type="number" min="0" step="any" value={form.minimum} onChange={e=>setForm({...form,minimum:e.target.value})}/></label></div>
+      <button className="primary-btn full" onClick={()=>void saveProduct()} disabled={!form.name.trim()}>Save product</button>
+    </section></div>}
+    {showUnit&&<div className="modal-backdrop top"><section className="modal small-modal"><div className="modal-head"><div><p className="eyebrow">CUSTOM MEASUREMENT</p><h2>Add unit</h2></div><button className="icon-btn" onClick={()=>setShowUnit(false)}><X/></button></div><label>Unit name<input value={unitForm.name} onChange={e=>setUnitForm({...unitForm,name:e.target.value})} placeholder="e.g. Crates"/></label><label>Short symbol<input value={unitForm.symbol} onChange={e=>setUnitForm({...unitForm,symbol:e.target.value})} placeholder="e.g. crate"/></label><button className="primary-btn full" onClick={()=>void saveUnit()} disabled={!unitForm.name.trim()||!unitForm.symbol.trim()}>Save unit</button></section></div>}
+  </main>
 }
