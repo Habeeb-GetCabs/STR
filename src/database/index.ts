@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@capacitor-community/sqlite'
 import schema from './migrations/001_initial_schema.sql?raw'
 import units from './migrations/002_custom_units.sql?raw'
+import catalogue from './migrations/003_str_enterprises_catalogue.sql?raw'
 
 const connection = new SQLiteConnection(CapacitorSQLite)
 let database: SQLiteDBConnection | null = null
@@ -13,6 +14,7 @@ export async function getDatabase() {
   await database.open()
   await database.execute(schema)
   await database.execute(units)
+  await database.execute(catalogue)
   return database
 }
 
@@ -55,6 +57,18 @@ export async function addProduct(input: {name:string;sku:string;category:string;
     await db.execute('ROLLBACK')
     throw error
   }
+}
+
+export async function updateProduct(id: string, input: {name:string;sku:string;category:string;unit:string;purchase:number;selling:number;stock:number;minimum:number}) {
+  const db = await getDatabase()
+  let categoryId: string | null = null
+  if (input.category.trim()) {
+    const found = await db.query('SELECT id FROM categories WHERE name=? COLLATE NOCASE',[input.category.trim()])
+    categoryId = found.values?.[0]?.id ?? crypto.randomUUID()
+    if (!found.values?.[0]) await db.run('INSERT INTO categories(id,name) VALUES(?,?)',[categoryId,input.category.trim()])
+  }
+  await db.run('UPDATE products SET name=?,sku=?,category_id=?,unit=?,purchase_price_paise=?,selling_price_paise=?,current_stock=?,minimum_stock=?,updated_at=CURRENT_TIMESTAMP WHERE id=?',
+    [input.name.trim(),input.sku.trim()||null,categoryId,input.unit,Math.round(input.purchase*100),Math.round(input.selling*100),input.stock,input.minimum,id])
 }
 
 export async function inventorySummary() {
