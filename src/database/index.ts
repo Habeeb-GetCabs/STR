@@ -11,8 +11,16 @@ let database: SQLiteDBConnection | null = null
 export async function getDatabase() {
   if (database) return database
   if (!Capacitor.isNativePlatform()) throw new Error('The local database is currently available in the Android app. Web preview mode is not connected to a database.')
-  database = await connection.createConnection('str_business_manager', false, 'no-encryption', 1, false)
-  await database.open()
+  // Reuse a connection already registered by the native SQLite plugin.
+  // This prevents "Connection ... already exists" after app reloads/resume.
+  const consistency = await connection.checkConnectionsConsistency()
+  const existing = await connection.isConnection('str_business_manager', false)
+  if (consistency.result && existing.result) {
+    database = await connection.retrieveConnection('str_business_manager', false)
+  } else {
+    database = await connection.createConnection('str_business_manager', false, 'no-encryption', 1, false)
+  }
+  if (!(await database.isDBOpen()).result) await database.open()
   await database.execute(schema)
   await database.execute(units)
   await database.execute(catalogue)
